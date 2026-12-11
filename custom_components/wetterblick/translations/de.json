@@ -1,0 +1,96 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Wetterstation verbinden",
+        "description": "Wähle vorhandene Entitäten in Home Assistant. Nur die Außentemperatur ist erforderlich. An Geräten oder ihren Einstellungen ändert Wetterblick nichts.",
+        "data": {
+          "station_name": "Name der Wetterstation",
+          "temperature": "Außentemperatur",
+          "humidity": "Luftfeuchte",
+          "dew_point": "Taupunkt",
+          "pressure": "Luftdruck",
+          "wind_speed": "Windgeschwindigkeit",
+          "wind_gust": "Windböen",
+          "wind_direction": "Windrichtung",
+          "rain_today": "Niederschlag heute",
+          "illuminance": "Helligkeit",
+          "uv": "UV-Index",
+          "solar_radiation": "Sonneneinstrahlung",
+          "camera": "Allsky-Kamera",
+          "forecast": "Lokale Wettervorhersage",
+          "allsky_video": "Vorhandene Integration Allsky Video für Zeitraffer nutzen"
+        },
+        "data_description": {
+          "forecast": "Wähle die Wetter-Entität für den Standort deiner Station. Die Vorhersage bleibt von den selbst gemessenen Werten getrennt.",
+          "allsky_video": "Nur aktivieren, wenn die geschützte Allsky-Video-Integration bereits eingerichtet ist."
+        },
+        "sections": {
+          "timelapse_files": {
+            "name": "Zeitraffer aus lokalen Medien (optional)",
+            "data": {
+              "allsky_media_daily": "Letzte Aufzeichnung",
+              "allsky_media_mini": "Mini-Zeitraffer",
+              "allsky_media_day": "Tag-Zeitraffer",
+              "allsky_media_night": "Nacht-Zeitraffer"
+            },
+            "data_description": {
+              "allsky_media_daily": "Relativer Dateipfad unter Medien → Meine Medien, zum Beispiel `allsky/latest.mp4`. Leer lassen, wenn kein Video hinterlegt ist."
+            }
+          }
+        }
+      },
+      "reconfigure": {
+        "title": "Wetterquellen ändern",
+        "description": "Wähle vorhandene Entitäten in Home Assistant. Nur die Außentemperatur ist erforderlich. An Geräten oder ihren Einstellungen ändert Wetterblick nichts.",
+        "data": {
+          "station_name": "Name der Wetterstation",
+          "temperature": "Außentemperatur",
+          "humidity": "Luftfeuchte",
+          "dew_point": "Taupunkt",
+          "pressure": "Luftdruck",
+          "wind_speed": "Windgeschwindigkeit",
+          "wind_gust": "Windböen",
+          "wind_direction": "Windrichtung",
+          "rain_today": "Niederschlag heute",
+          "illuminance": "Helligkeit",
+          "uv": "UV-Index",
+          "solar_radiation": "Sonneneinstrahlung",
+          "camera": "Allsky-Kamera",
+          "forecast": "Lokale Wettervorhersage",
+          "allsky_video": "Vorhandene Integration Allsky Video für Zeitraffer nutzen"
+        },
+        "data_description": {
+          "forecast": "Wähle die Wetter-Entität für den Standort deiner Station. Die Vorhersage bleibt von den selbst gemessenen Werten getrennt.",
+          "allsky_video": "Nur aktivieren, wenn die geschützte Allsky-Video-Integration bereits eingerichtet ist."
+        },
+        "sections": {
+          "timelapse_files": {
+            "name": "Zeitraffer aus lokalen Medien (optional)",
+            "data": {
+              "allsky_media_daily": "Letzte Aufzeichnung",
+              "allsky_media_mini": "Mini-Zeitraffer",
+              "allsky_media_day": "Tag-Zeitraffer",
+              "allsky_media_night": "Nacht-Zeitraffer"
+            },
+            "data_description": {
+              "allsky_media_daily": "Relativer Dateipfad unter Medien → Meine Medien, zum Beispiel `allsky/latest.mp4`. Leer lassen, wenn kein Video hinterlegt ist."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "invalid_name": "Der Stationsname darf nicht leer sein und höchstens 80 Zeichen haben.",
+      "entity_missing": "Diese Entität wurde nicht gefunden. Bitte wähle eine vorhandene Entität.",
+      "entity_domain": "Die ausgewählte Entität passt nicht zu diesem Feld.",
+      "entity_disabled": "Die Entität ist deaktiviert.",
+      "entity_duplicate": "Wähle für jeden Messwert eine eigene Entität.",
+      "invalid_media_path": "Gib einen relativen MP4-, M4V- oder WebM-Pfad wie `allsky/latest.mp4` ohne Leerzeichen ein.",
+      "duplicate_media_path": "Wähle für jede Zeitraffer-Ansicht eine andere Datei."
+    },
+    "abort": {
+      "single_instance_allowed": "Ein Wetterblick-Dashboard ist bereits eingerichtet."
+    }
+  }
+}

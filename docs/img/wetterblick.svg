@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sky" x2="0.8" y2="1">
+      <stop stop-color="#214958"/>
+      <stop offset="1" stop-color="#101c2c"/>
+    </linearGradient>
+    <linearGradient id="cloud" x2="1" y2=".6">
+      <stop stop-color="#c5fff3"/>
+      <stop offset="1" stop-color="#70cced"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="508" height="508" rx="112" fill="url(#sky)" stroke="#407a80" stroke-width="4"/>
+  <g stroke="#ffc482" stroke-width="13" stroke-linecap="round" fill="none">
+    <circle cx="298" cy="177" r="52" fill="#ffc482" stroke="none"/>
+    <path d="M298 99V79m58 41 15-15m8 72h22m-44 53 16 15"/>
+  </g>
+  <path d="M132 314h197c28 0 50-21 50-47s-22-47-50-47a61 61 0 0 0-23 4 85 85 0 0 0-159-12 55 55 0 0 0-15 102Z"
+        fill="#173041" stroke="url(#cloud)" stroke-width="17" stroke-linejoin="round"/>
+  <path d="M122 361h151c22 0 38-10 38-28m-149 70h139c26 0 48-15 48-42"
+        fill="none" stroke="#83dfd5" stroke-width="12" stroke-linecap="round"/>
+</svg>

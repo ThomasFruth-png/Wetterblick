@@ -1,0 +1,96 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect your weather station",
+        "description": "Select entities already available in Home Assistant. Only outdoor temperature is required. No settings or hardware readings are changed.",
+        "data": {
+          "station_name": "Station name",
+          "temperature": "Outdoor temperature",
+          "humidity": "Relative humidity",
+          "dew_point": "Dew point",
+          "pressure": "Air pressure",
+          "wind_speed": "Wind speed",
+          "wind_gust": "Wind gust",
+          "wind_direction": "Wind direction",
+          "rain_today": "Rain today",
+          "illuminance": "Illuminance",
+          "uv": "UV index",
+          "solar_radiation": "Solar irradiance",
+          "camera": "Allsky camera",
+          "forecast": "Local forecast entity",
+          "allsky_video": "Use the existing Allsky Video integration"
+        },
+        "data_description": {
+          "forecast": "Pick a Home Assistant weather entity for the station's location. It supplies the forecast separately from measured weather.",
+          "allsky_video": "Only enable this if the authenticated Allsky Video integration is already installed."
+        },
+        "sections": {
+          "timelapse_files": {
+            "name": "Timelapses from local media (optional)",
+            "data": {
+              "allsky_media_daily": "Latest recording",
+              "allsky_media_mini": "Mini timelapse",
+              "allsky_media_day": "Day timelapse",
+              "allsky_media_night": "Night timelapse"
+            },
+            "data_description": {
+              "allsky_media_daily": "Path relative to Media → My media, for example `allsky/latest.mp4`. Leave empty if this video is not configured."
+            }
+          }
+        }
+      },
+      "reconfigure": {
+        "title": "Change weather sources",
+        "description": "Select entities already available in Home Assistant. Only outdoor temperature is required. No settings or hardware readings are changed.",
+        "data": {
+          "station_name": "Station name",
+          "temperature": "Outdoor temperature",
+          "humidity": "Relative humidity",
+          "dew_point": "Dew point",
+          "pressure": "Air pressure",
+          "wind_speed": "Wind speed",
+          "wind_gust": "Wind gust",
+          "wind_direction": "Wind direction",
+          "rain_today": "Rain today",
+          "illuminance": "Illuminance",
+          "uv": "UV index",
+          "solar_radiation": "Solar irradiance",
+          "camera": "Allsky camera",
+          "forecast": "Local forecast entity",
+          "allsky_video": "Use the existing Allsky Video integration"
+        },
+        "data_description": {
+          "forecast": "Pick a Home Assistant weather entity for the station's location. It supplies the forecast separately from measured weather.",
+          "allsky_video": "Only enable this if the authenticated Allsky Video integration is already installed."
+        },
+        "sections": {
+          "timelapse_files": {
+            "name": "Timelapses from local media (optional)",
+            "data": {
+              "allsky_media_daily": "Latest recording",
+              "allsky_media_mini": "Mini timelapse",
+              "allsky_media_day": "Day timelapse",
+              "allsky_media_night": "Night timelapse"
+            },
+            "data_description": {
+              "allsky_media_daily": "Path relative to Media → My media, for example `allsky/latest.mp4`. Leave empty if this video is not configured."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "invalid_name": "Enter a station name of up to 80 characters.",
+      "entity_missing": "This entity was not found. Select an existing entity.",
+      "entity_domain": "The selected entity does not match this field.",
+      "entity_disabled": "The entity is disabled.",
+      "entity_duplicate": "Choose a separate entity for each measurement.",
+      "invalid_media_path": "Enter a relative MP4, M4V or WebM path like `allsky/latest.mp4` without spaces.",
+      "duplicate_media_path": "Use a different file for each timelapse."
+    },
+    "abort": {
+      "single_instance_allowed": "A Wetterblick dashboard is already configured."
+    }
+  }
+}

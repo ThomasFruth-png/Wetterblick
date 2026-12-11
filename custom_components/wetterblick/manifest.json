@@ -1,0 +1,23 @@
+{
+  "domain": "wetterblick",
+  "name": "Wetterblick",
+  "categories": [
+    "weather_alerts"
+  ],
+  "codeowners": [
+    "@ThomasFruth-png"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http",
+    "media_source",
+    "websocket_api"
+  ],
+  "documentation": "https://github.com/ThomasFruth-png/Wetterblick#readme",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/ThomasFruth-png/Wetterblick/issues",
+  "single_config_entry": true,
+  "version": "0.2.0"
+}
