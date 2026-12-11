@@ -10,9 +10,12 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError
+from homeassistant.helpers import config_validation as cv
 
-from .const import ASSETS, PANEL, PANEL_COMPONENT
+from .const import ASSETS, DOMAIN, PANEL, PANEL_COMPONENT
 from .readings import ForecastCache, async_context, async_forecast
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 _LOGGER = logging.getLogger(__name__)
 
