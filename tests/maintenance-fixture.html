@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8"><style>body{width:100%;margin:0}wetterblick-panel{display:block;min-height:90vh}</style><pre id="result">STARTING</pre><script type="module">
+import '../custom_components/wetterblick/frontend/panel.js';
+const out=document.querySelector('#result'),checks=[];
+const assert=(value,name)=>{if(!value)throw Error(name);checks.push(name);};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const until=async(pred,name)=>{for(let i=0;i<100;i++){if(pred())return;await sleep(50);}throw Error(name);};
+const panel=document.createElement('wetterblick-panel');
+document.body.append(panel);
+const cvs=document.createElement('canvas');cvs.width=cvs.height=160;const ctx=cvs.getContext('2d');ctx.fillStyle='#192844';ctx.fillRect(0,0,160,160);
+const jpeg=await new Promise(r=>cvs.toBlob(r,'image/jpeg'));
+let fetches=0,stamp=Date.now();
+const metric=()=>({state:'3.2',attributes:{unit_of_measurement:'°C'},last_updated:new Date(stamp).toISOString(),last_reported:new Date(stamp).toISOString()});
+const states={'sensor.temperature':metric(),'sensor.sample':{state:new Date(stamp).toISOString(),attributes:{}},'camera.test':{state:'idle',attributes:{}},'sun.sun':{state:'below_horizon',attributes:{}}};
+const hass={states,connection:{connected:true},config:{time_zone:'Europe/Berlin',latitude:49.18,longitude:11.73},callWS:async d=>d.type==='wetterblick/context'?{loaded:true,config:{station_name:'Dettenhofen',temperature:'sensor.temperature',camera:'camera.test'},sample_time:'sensor.sample',timestamps:{temperature:'sensor.sample'},timezone:'Europe/Berlin'}:{},fetchWithAuth:async()=>{fetches++;return new Response(jpeg,{headers:{'Content-Type':'image/jpeg','Last-Modified':new Date(stamp).toUTCString()}})}};
+const root=panel.shadowRoot,cam=()=>root.querySelector('#sky-mount')?.firstElementChild,svg=()=>cam()?.shadowRoot?.querySelector('.wb-camera-iris');
+try{
+ panel.hass=hass;
+ await until(()=>root.querySelector('#maintenance-banner')&&svg()?.dataset.skyState==='ready','initial image not ready');
+ assert(root.querySelector('#maintenance-banner').hidden,'online banner hidden');
+ assert(cam().hasAttribute('data-camera-live'),'online camera live'); await until(()=>svg().dataset.irisPosition==='open'||cam().shadowRoot.querySelector('.camera-stage').style.getPropertyValue('--wb-replay-iris')==='50.00%','iris not open initially');
+ const oldHero=root.querySelector('.hero'),oldTile=root.querySelector('[data-metric]');
+ assert(oldTile.querySelector('[data-value]').textContent!=='-','online measurement present');
+ let firstCount=fetches;
+ states['sensor.sample'].state=new Date(Date.now()-125000).toISOString();panel.paintReadings();
+ assert(!root.querySelector('#maintenance-banner').hidden,'stale sample triggers maintenance');
+ assert(root.querySelector('#sky-mini-play').disabled,'mini play disabled');
+ assert(oldTile.querySelector('[data-value]').textContent==='-','stale measurement suppressed');
+ assert(!cam().hasAttribute('data-camera-live'),'live indicator removed');
+ assert(svg().dataset.skyState==='off','iris off state');
+ await until(()=>svg().dataset.irisPosition==='closed'||cam().shadowRoot.querySelector('.camera-stage').style.getPropertyValue('--wb-replay-iris')==='0.00%','iris not closed');
+ assert(svg().querySelector('#stamp-value').textContent==='OFFLINE','LCD OFFLINE');
+ assert(root.querySelector('.hero')===oldHero&&root.querySelector('[data-metric]')===oldTile,'layout nodes preserved');
+ stamp=Date.now();states['sensor.sample'].state=new Date(stamp).toISOString();states['sensor.temperature']=metric();panel.paintReadings();
+ await until(()=>svg()?.dataset.skyState==='ready','recovery image not ready');
+ assert(root.querySelector('#maintenance-banner').hidden,'recovery banner hidden');
+ assert(!root.querySelector('#sky-mini-play').disabled,'play restored');
+ assert(fetches>firstCount,'recovery requested new frame');
+ assert(cam().hasAttribute('data-camera-live'),'live restored');
+ hass.connection.connected=false;panel.paintReadings();assert(!root.querySelector('#maintenance-banner').hidden,'HA disconnect fallback');
+ out.textContent='PASS '+JSON.stringify(checks);
+}catch(e){out.textContent='FAIL '+e.message+' '+JSON.stringify(checks);}
+</script>

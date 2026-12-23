@@ -1,4 +1,4 @@
-"""Private, read-only WebSocket API for the custom panel."""
+"""Read-only WebSocket API constrained by Home Assistant read permissions."""
 from __future__ import annotations
 
 import asyncio
@@ -10,6 +10,7 @@ from typing import Any
 
 import voluptuous as vol
 
+from homeassistant.auth.permissions.const import POLICY_CONTROL, POLICY_READ
 from homeassistant.components import websocket_api
 from homeassistant.components.weather.const import WeatherEntityFeature
 from homeassistant.config_entries import ConfigEntryState
@@ -110,24 +111,42 @@ def _timestamps(hass, config):
     return timestamps, sample_time
 
 
+def _can_read(user, entity_id):
+    """Check only concrete entity IDs configured for this dashboard."""
+    return isinstance(entity_id, str) and (
+        user.is_admin or user.permissions.check_entity(entity_id, POLICY_READ)
+    )
+
+
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/context"})
-@websocket_api.require_admin
 @callback
 def async_context(hass, connection, msg):
-    """Return only the configured entity mapping to the private panel."""
+    """Expose only configured sources the authenticated viewer can read."""
     entry = _loaded_entry(hass)
+    user = connection.user
     data = {}
     if entry:
+        sources = {
+            key: entity
+            for key in ENTITY_DOMAINS
+            if _can_read(user, entity := entry.data.get(key))
+        }
+        sky_allowed = user.is_admin or "camera" in sources
         data = {
             "station_name": entry.data.get("station_name", DEFAULT_STATION_NAME),
-            "allsky_video": entry.data.get("allsky_video", False) is True,
-            **{key: entry.data[key] for key in ENTITY_DOMAINS if key in entry.data},
+            "allsky_video": sky_allowed and entry.data.get("allsky_video", False) is True,
+            **sources,
             **{
                 key: "media-source://media_source/local/" + entry.data[key]
-                for key in ALLSKY_MEDIA_KEYS if key in entry.data
+                for key in ALLSKY_MEDIA_KEYS
+                if sky_allowed and key in entry.data
             },
         }
-    timestamps, sample_time = _timestamps(hass, data) if entry else ({}, None)
+    timestamps, _ = _timestamps(hass, data) if entry else ({}, None)
+    timestamps = {
+        key: entity for key, entity in timestamps.items() if _can_read(user, entity)
+    }
+    sample_time = timestamps.get("temperature")
     connection.send_result(
         msg["id"],
         {
@@ -198,7 +217,7 @@ class ForecastCache:
     _cache_key: tuple[Any, ...] | None = None
     _value: dict | None = None
 
-    async def read(self, hass, entity, user_id):
+    async def read(self, hass, entity, user_id, *, control_user_id):
         if not entity:
             return _result("not_configured")
         async with self._lock:
@@ -212,7 +231,7 @@ class ForecastCache:
             }
             features = state.attributes.get(ATTR_SUPPORTED_FEATURES)
             features = features if isinstance(features, int) else 0
-            key = (entity, features, *units.items())
+            key = (user_id, entity, features, *units.items())
             if key == self._cache_key and self._value is not None and monotonic() < self._until:
                 return self._value
 
@@ -233,7 +252,7 @@ class ForecastCache:
                             target={"entity_id": entity},
                             blocking=True,
                             return_response=True,
-                            context=Context(user_id=user_id),
+                            context=Context(user_id=control_user_id),
                         )
                 except (HomeAssistantError, TimeoutError):
                     errors[kind] = "unavailable"
@@ -253,17 +272,24 @@ class ForecastCache:
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/forecast"})
-@websocket_api.require_admin
 @websocket_api.async_response
 async def async_forecast(hass, connection, msg):
     """Get forecast for the one configured weather entity, never caller supplied."""
     entry = _loaded_entry(hass)
-    if entry is None:
+    entity = entry.data.get("forecast") if entry else None
+    user = connection.user
+    if not _can_read(user, entity) or not entity.startswith("weather."):
         connection.send_result(msg["id"], _result("not_configured"))
         return
+    # HA's entity service asks for control rights even for get_forecasts.
+    # Broker only this fixed read for a permitted reader, never a caller-selected
+    # target or service. Keep the forecast cache separated by the actual viewer.
+    control_user_id = (
+        user.id if user.is_admin or user.permissions.check_entity(entity, POLICY_CONTROL) else None
+    )
     connection.send_result(
         msg["id"],
         await entry.runtime_data.forecast.read(
-            hass, entry.data.get("forecast"), connection.user.id
+            hass, entity, user.id, control_user_id=control_user_id
         ),
     )

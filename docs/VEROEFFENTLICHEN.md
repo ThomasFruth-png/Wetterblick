@@ -6,7 +6,7 @@ Lege ein **öffentliches, leeres** Repository `ThomasFruth-png/Wetterblick` an. 
 
     git init -b main
     git add .
-    git commit -m "Release Wetterblick 0.2.0"
+    git commit -m "Release Wetterblick 0.2.1"
     git remote add origin https://github.com/ThomasFruth-png/Wetterblick.git
     git push -u origin main
 
@@ -14,7 +14,7 @@ Aktiviere GitHub Issues und ergänze die Repository-Beschreibung (z. B. „Wette
 
 ## 2. Release veröffentlichen und installieren
 
-Auf GitHub **Releases → Draft a new release** öffnen. Tag **`0.2.0`** anlegen, auf `main` zeigen lassen, den Text aus [CHANGELOG.md](../CHANGELOG.md) verwenden und den Release veröffentlichen. Das Manifest enthält dieselbe Version. **Kein zusätzliches ZIP-Asset nötig:** Der Marketplace lädt den Ordner `custom_components/wetterblick/` aus dem veröffentlichten Repository.
+Auf GitHub **Releases → Draft a new release** öffnen. Tag **`0.2.1`** anlegen, auf `main` zeigen lassen, den Text aus [CHANGELOG.md](../CHANGELOG.md) verwenden und den Release veröffentlichen. Das Manifest enthält dieselbe Version. **Kein zusätzliches ZIP-Asset nötig:** Der Marketplace lädt den Ordner `custom_components/wetterblick/` aus dem veröffentlichten Repository.
 
 In HA **Einstellungen → Marketplace → Über Link hinzufügen** und das Repository auswählen. Nach **Installieren → Einrichten** erscheint **Wetterblick** in der Seitenleiste. Bei der Ersteinrichtung brauchst du mindestens einen Außentemperatur-Sensor.
 

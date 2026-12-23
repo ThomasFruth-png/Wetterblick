@@ -1,5 +1,16 @@
 # Änderungen
 
+## 0.2.1 (23.12.2026)
+
+Snapshot des aktuellen auf HA getesteten Wetterblick.
+
+- SKYCAM-Kameragehäuse, animierte Blende, Liveanzeige, Kompass, Zeitraffer mit Aufnahmezeit und Bedienung am Smartphone.
+- Wartungsmodus mit geschlossenem Objektiv, deaktiviertem Live-Zustand und automatischer Rückkehr nach Empfang frischer Daten.
+- Nächste Stunden auf der Übersicht, Radar, Astronomie, erweiterte Wetterdarstellung und Archiv.
+- Zugriff für angemeldete Benutzer unter Beachtung der HA-Leserechte.
+- Keine persönlichen Entitätszuordnungen, Zugangsdaten, Archivbilder oder Verlaufsdaten im Repository.
+
+
 ## 0.2.0
 
 Erster Stand für GitHub und den Home Assistant Marketplace.

@@ -69,10 +69,6 @@ export const windSceneTheme=`
   67%{opacity:.55}
   94%,100%{stroke-dashoffset:-98;opacity:0}
 }
-.weather-scene[data-motion="off"][data-layers~="wind"] .wx-windflow{
-  animation:none;transform:translate3d(17vw,0,0);opacity:calc(var(--gust-strength) * .18);will-change:auto;
-}
-.weather-scene[data-motion="off"] .wx-wind-bright{animation:none;opacity:0}
 @media (prefers-reduced-motion:reduce){
   .weather-scene[data-layers~="wind"] .wx-windflow{
     animation:none;transform:translate3d(17vw,0,0);opacity:calc(var(--gust-strength) * .18);will-change:auto;

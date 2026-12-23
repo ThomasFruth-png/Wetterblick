@@ -88,8 +88,7 @@ export function historyRows(result,entity,start,end,circular=false){
 const cardinal=["N","NO","O","SO","S","SW","W","NW"];
 export const bearing = n => !Number.isFinite(n)?"":cardinal[Math.round(((n%360)+360)%360/45)%8];
 const DAY=86400000;
-const dims = {w:760,h:260,l:64,r:24,t:13,b:35};
-const WIDTH=dims.w-dims.r-dims.l, HEIGHT=dims.h-dims.b-dims.t;
+const chartBox = {w:760,h:270,l:64,r:24,t:30,b:35};
 
 function axis(lo,hi,metric){
   if(metric.circular)return {lo:0,hi:360,ticks:[0,90,180,270,360]};
@@ -138,8 +137,13 @@ export function drawHistory(target,points,window,metric,unit,zone){
   const {start,end}=window;
   let min=Infinity,max=-Infinity;
   for(const point of data){min=Math.min(min,point.v);max=Math.max(max,point.v);}
-  const scale=axis(min,max,metric), fx=(ms)=>dims.l+WIDTH*(ms-start)/(end-start);
-  const fy=(v)=>dims.t+HEIGHT*(scale.hi-v)/(scale.hi-scale.lo);
+  const scale=axis(min,max,metric);
+  const labels=scale.ticks.map(v=>metric.circular?(v===360?"N":bearing(v)):number(v,2));
+  // Reserve room at the largest axis font (mobile), including minus and thousands separators.
+  const dims={...chartBox,l:Math.max(chartBox.l,21+18*Math.max(...labels.map(label=>label.length)))};
+  const width=dims.w-dims.r-dims.l,height=dims.h-dims.b-dims.t;
+  const fx=(ms)=>dims.l+width*(ms-start)/(end-start);
+  const fy=(v)=>dims.t+height*(scale.hi-v)/(scale.hi-scale.lo);
   const graph=decimate(points,start,end);
   const round=(n)=>n.toFixed(2);
   const pos=(p)=>round(fx(p.t))+" "+round(fy(p.v));
@@ -170,10 +174,9 @@ export function drawHistory(target,points,window,metric,unit,zone){
   }
   commit();
 
-  const grid=scale.ticks.map((v)=>{
+  const grid=scale.ticks.map((v,i)=>{
     const y=round(fy(v));
-    const label=metric.circular?(v===360?"N":bearing(v)):number(v,2);
-    return `<path class="gridline" d="M${dims.l} ${y} H${dims.w-dims.r}"></path><text class="axis-label" x="${dims.l-10}" y="${+y+4}" text-anchor="end">${safe(label)}</text>`;
+    return `<path class="gridline" d="M${dims.l} ${y} H${dims.w-dims.r}"></path><text class="axis-label axis-value" x="${dims.l-10}" y="${+y+4}" text-anchor="end">${safe(labels[i])}</text>`;
   }).join("");
   const bottom=dims.h-dims.b;
   const times=Array.from({length:5},(_,i)=>{
@@ -188,39 +191,107 @@ export function drawHistory(target,points,window,metric,unit,zone){
   const lines=plots.map(p=>p.head===p.tail
     ?`<circle class="hist-dot" cx="${round(fx(p.head.t))}" cy="${round(fy(p.head.v))}" r="3.5"></circle>`
     :`<path class="hist-line" d="${p.line}"></path>`).join("");
-  target.innerHTML=`<svg role="img" aria-label="Messreihe ${safe(metric.label)}${unit?", "+safe(unit):""}" viewBox="0 0 ${dims.w} ${dims.h}" aria-describedby="hist-key-tip">
+  const hitStyle="position:absolute;user-select:none;-webkit-user-select:none;";
+  target.innerHTML=`<div class="chart-probe" aria-live="off"><div><span class="probe-label">Messpunkt</span><time></time></div><strong></strong></div>
+    <div data-history-surface style="position:relative">
+    <svg role="img" aria-label="Messreihe ${safe(metric.label)}${unit?", "+safe(unit):""}" viewBox="0 0 ${dims.w} ${dims.h}" style="touch-action:auto;display:block">
       <defs><linearGradient id="chart-gradient" x1="0" x2="0" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="var(--plot)" stop-opacity=".28"/><stop offset="1" stop-color="var(--plot)" stop-opacity=".02"/></linearGradient></defs>
       ${grid}${times}${fill}${lines}
-      <line class="crosshair" y1="${dims.t}" y2="${bottom}" opacity="0"></line><circle class="crosspoint" r="4" opacity="0"></circle>
-    </svg><p class="chart-probe" id="hist-key-tip">Über das Diagramm fahren oder Pfeiltasten nutzen, um Messpunkte zu sehen.</p>`;
+      <line class="crosshair" y1="${dims.t}" y2="${bottom}" aria-hidden="true"></line><circle class="crosspoint" r="8" aria-hidden="true"></circle>
+    </svg>
+    <div data-history-plot aria-hidden="true" style="${hitStyle}touch-action:pan-y;touch-action:pan-y pinch-zoom">
+      <div data-history-grab style="${hitStyle}top:0;bottom:0;touch-action:none;cursor:ew-resize"></div>
+    </div></div><p class="chart-tip" id="hist-key-tip">Messlinie festhalten und ziehen oder ins Diagramm tippen · am PC auch mit den Pfeiltasten</p>`;
   target.tabIndex=0;
   target.setAttribute("aria-label",metric.label+" im Verlauf erkunden");
+  target.setAttribute("aria-describedby","hist-key-tip");
   const svg=target.querySelector("svg"), probe=target.querySelector(".chart-probe");
+  const probeTime=probe.querySelector("time"), probeValue=probe.querySelector("strong");
   const cross=target.querySelector(".crosshair"),mark=target.querySelector(".crosspoint");
-  let index=data.length-1;
+  const surface=target.querySelector("[data-history-surface]");
+  const plot=target.querySelector("[data-history-plot]");
+  const grab=target.querySelector("[data-history-grab]");
+  let plotWidth=0;
+  const alignGrab=(fraction)=>{
+    const grip=Math.min(44,plotWidth);
+    grab.style.width=grip+"px";
+    grab.style.left=Math.max(0,Math.min(fraction*plotWidth-grip/2,plotWidth-grip))+"px";
+  };
+  const alignPlot=()=>{
+    // The automatic SVG viewBox scaling may leave space around the drawing.
+    const w=svg.clientWidth,h=svg.clientHeight;
+    const scale=Math.min(w/dims.w,h/dims.h);
+    plotWidth=width*scale;
+    plot.style.left=((w-dims.w*scale)/2+dims.l*scale)+"px";
+    plot.style.top=((h-dims.h*scale)/2+dims.t*scale)+"px";
+    plot.style.width=plotWidth+"px";
+    plot.style.height=(height*scale)+"px";
+    alignGrab((data[index].t-start)/(end-start));
+  };
+  // Use an ordinary HTML touch target, not an element inside the SVG.
+  grab.addEventListener("touchmove",event=>{
+    if(event.touches.length===1&&event.cancelable)event.preventDefault();
+  },{passive:false});
+  let index=data.length-1, activePointer=null, pendingTouch=null;
   const locate=(i)=>{
     index=Math.max(0,Math.min(data.length-1,i));
     const point=data[index],x=fx(point.t);
     for(const attr of ["x1","x2"])cross.setAttribute(attr,round(x));
-    cross.setAttribute("opacity","1");
     mark.setAttribute("cx",round(x));mark.setAttribute("cy",round(fy(point.v)));
-    mark.setAttribute("opacity","1");
-    probe.textContent=time(point.t,zone,{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})
-      +" · "+number(point.v,metric.dec)+(unit && unit!=="°"?" "+unit:unit)+(metric.circular?" "+bearing(point.v):"");
+    alignGrab((point.t-start)/(end-start));
+    probeTime.dateTime=new Date(point.t).toISOString();
+    probeTime.textContent=time(point.t,zone,{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+    probeValue.textContent=number(point.v,metric.dec)+(unit && unit!=="°"?" "+unit:unit)+(metric.circular?" "+bearing(point.v):"");
   };
-  svg.addEventListener("pointermove",(event)=>{
-    const box=svg.getBoundingClientRect();
-    const ms=start+((event.clientX-box.left)/box.width*dims.w-dims.l)/WIDTH*(end-start);
+  const locatePointer=(event)=>{
+    const matrix=svg.getScreenCTM();
+    if(!matrix)return;
+    const pos=svg.createSVGPoint();
+    pos.x=event.clientX;pos.y=event.clientY;
+    const x=pos.matrixTransform(matrix.inverse()).x;
+    const ms=start+(x-dims.l)/width*(end-start);
     let lo=0,hi=data.length-1;
     while(lo<hi){const middle=(lo+hi)>>1;if(data[middle].t<ms)lo=middle+1;else hi=middle;}
     if(lo>0&&Math.abs(data[lo-1].t-ms)<Math.abs(data[lo].t-ms))lo--;
     locate(lo);
-  });
-  svg.addEventListener("pointerleave",()=>{
-    if(target.getRootNode().activeElement!==target){
-      cross.setAttribute("opacity","0");mark.setAttribute("opacity","0");
+  };
+  const hit=event=>event.target.closest?.("[data-history-grab], [data-history-plot]");
+  const startDrag=event=>{
+    activePointer=event.pointerId;
+    locatePointer(event);
+    try {surface.setPointerCapture(event.pointerId);} catch {}
+  };
+  surface.addEventListener("pointerdown",event=>{
+    const area=hit(event);
+    if(!area||!event.isPrimary||event.button!==0)return;
+    if(event.pointerType==="touch"&&!area.hasAttribute("data-history-grab")){
+      pendingTouch={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false};
+      return;
     }
+    startDrag(event);
   });
+  surface.addEventListener("pointermove",event=>{
+    if(event.pointerId===activePointer){locatePointer(event);return;}
+    if(pendingTouch?.id===event.pointerId){
+      const dx=Math.abs(event.clientX-pendingTouch.x),dy=Math.abs(event.clientY-pendingTouch.y);
+      if(dx>7||dy>7)pendingTouch.moved=true;
+      if(dx>7&&dx>dy){pendingTouch=null;startDrag(event);}
+      return;
+    }
+    if(activePointer===null&&event.pointerType==="mouse"&&hit(event))locatePointer(event);
+  });
+  for(const name of ["pointerup","pointercancel","lostpointercapture"]){
+    surface.addEventListener(name,event=>{
+      // A child can lose its implicit touch capture when the surface takes over.
+      if(name==="lostpointercapture"&&event.target!==surface)return;
+      if(event.pointerId===activePointer)activePointer=null;
+      if(event.pointerId===pendingTouch?.id){
+        if(name==="pointerup"&&!pendingTouch.moved)locatePointer(event);
+        pendingTouch=null;
+      }
+    });
+  }
+  surface.addEventListener("contextmenu",event=>{if(hit(event))event.preventDefault();});
   target.onkeydown=(e)=>{
     if(e.key==="ArrowLeft"||e.key==="ArrowRight"){
       e.preventDefault();locate(index+(e.key==="ArrowLeft"?-1:1));
@@ -229,5 +300,12 @@ export function drawHistory(target,points,window,metric,unit,zone){
     }
   };
   const last=data.at(-1);
+  locate(index);
+  alignPlot();
+  const watch=new ResizeObserver(()=>{
+    if(!surface.isConnected){watch.disconnect();return;}
+    alignPlot();
+  });
+  watch.observe(svg);
   return {min,max,last,observations:data.filter(p=>!p.carried).length};
 }

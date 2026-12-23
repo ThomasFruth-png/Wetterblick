@@ -2,7 +2,7 @@
 DOMAIN = "wetterblick"
 PANEL = DOMAIN
 PANEL_COMPONENT = "wetterblick-panel"
-ASSETS = "/wetterblick-assets/0.2.0"
+ASSETS = "/wetterblick-assets/0.2.1"
 DEFAULT_STATION_NAME = "Wetterstation"
 ALLSKY_MEDIA_KEYS = (
     "allsky_media_daily",

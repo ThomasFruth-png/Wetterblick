@@ -46,7 +46,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: WeatherEntry) -> bool:
-    """Add the private native panel without touching existing dashboards."""
+    """Add the authenticated native panel without touching existing dashboards."""
     if PANEL in hass.data.get(frontend.DATA_PANELS, {}):
         raise ConfigEntryError(
             "Wetterblick: Der Pfad /wetterblick wird bereits von einem anderen Panel genutzt."
@@ -58,8 +58,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: WeatherEntry) -> bool:
         webcomponent_name=PANEL_COMPONENT,
         sidebar_title="Wetterblick",
         sidebar_icon="mdi:weather-partly-cloudy",
-        module_url=f"{ASSETS}/panel.js",
-        require_admin=True,
+        module_url=f"{ASSETS}/panel.js?v=20261223-maintenance1",
+        require_admin=False,
         embed_iframe=False,
     )
     return True
