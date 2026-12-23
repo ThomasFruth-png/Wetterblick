@@ -1,0 +1,21 @@
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
+const front=path.join(__dirname,'..','custom_components','wetterblick','frontend');
+const source=fs.readFileSync(path.join(front,'skymedia-maintenance.js'),'utf8');
+const panel=fs.readFileSync(path.join(front,'panel.js'),'utf8');
+const ctx=vm.createContext({Blob,DataView,Uint8Array,Number,String});
+const a=source.indexOf('async function completeMiniMp4('),b=source.indexOf('async function fetchLensClip(',a);
+assert.ok(a>=0&&b>a);vm.runInContext(source.slice(a,b)+'\nglobalThis.check=completeMiniMp4;',ctx);
+const box=(type,body)=>{const h=Buffer.alloc(8);h.writeUInt32BE(body.length+8,0);h.write(type,4,'ascii');return Buffer.concat([h,body]);};
+const atom=Buffer.concat([box('ftyp',Buffer.from('isom')),box('moov',Buffer.alloc(8)),box('mdat',Buffer.alloc(64))]);
+const blob=b=>new Blob([b],{type:'video/mp4'});
+(async()=>{
+ assert(await ctx.check(blob(atom)),'complete top-level MP4 structure');
+ assert(!await ctx.check(blob(atom.subarray(0,atom.length-1))),'truncated atom');
+ assert(!await ctx.check(blob(Buffer.alloc(0))),'empty file');
+ assert(!await ctx.check(blob(box('mdat',Buffer.alloc(64)))),'missing moov');
+ assert(await ctx.check(new Blob(['webm'],{type:'video/webm'})),'other formats unchanged');
+ assert.ok(panel.includes('state==="retrying"?"loading":state'));
+ assert.ok(panel.includes('class="wb-version"'));
+ assert.ok(panel.includes('wetterblick-assets'));
+ console.log('PASS: Mini MP4 structure, retry state and visible version');
+})().catch(e=>{console.error(e);process.exitCode=1;});

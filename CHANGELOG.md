@@ -1,5 +1,11 @@
 # Änderungen
 
+## Aktueller Hauptbranch (0.2.1)
+
+- Mini-Zeitraffer: Vollständige MP4 prüfen, vorübergehende Ladefehler automatisch bis zu 45 Sekunden erneut versuchen und Ladehinweis anzeigen. Keine Anpassungen an Allsky erforderlich.
+- Versionsnummer in der Kopfzeile, aktualisierte Frontend-Cache-Kennung.
+- Das bestehende Release 0.2.1 bleibt unverändert.
+
 ## 0.2.1 (23.12.2026)
 
 Snapshot des aktuellen auf HA getesteten Wetterblick.

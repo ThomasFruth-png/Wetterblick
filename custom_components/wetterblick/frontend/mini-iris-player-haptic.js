@@ -476,7 +476,7 @@ export function createMiniIrisPlayer(stage, doc, {fetchClip, onState, onClock, o
     video.addEventListener("timeupdate",()=>{if(job.frame===undefined||video.paused)tick(video.currentTime);},{signal});
     video.addEventListener("ended",()=>returnToLive(job),{signal});
     video.addEventListener("error",()=>stop("error"),{signal});
-    withDeadline(mode==="mini"?24000:180000);
+    withDeadline(mode==="mini"?48000:180000);
     try{
       if(mode==="mini"){
         // Let the browser paint the fully closed iris before starting any clip work.

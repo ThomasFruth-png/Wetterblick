@@ -31,10 +31,14 @@ function renderTileWaterFilm(key) {
 
 import theme from "./theme.js?v=skycam-controls-clean-20261216";
 import {asNumber, bearing, drawHistory, historyRows, isoDay, localMidnight, number, safe, shiftDay, time, toMillis, validZone} from "./chart.js?v=history-touch-handle-20261214";
-import {configureSkyCam, cleanupSkyCam, pressSkyMini} from "./skymedia-maintenance.js?v=20261223-maintenance1";
+import {configureSkyCam, cleanupSkyCam, pressSkyMini} from "./skymedia-maintenance.js?v=20261223-mini-complete2";
 import {paintWeatherScene, weatherSceneMarkup, weatherSceneTheme} from "./weather-scene.js?v=still-stars-dense-clouds-20261213";
 import {mountRadar} from "./radar.js?v=forecast-layout-20261214";
 import {stationElevation} from "./station-display.js?v=1";
+
+// The asset directory is versioned by the integration manifest.
+const WB_VERSION=new URL(import.meta.url).pathname.match(/\/wetterblick-assets\/(\d+\.\d+\.\d+)\//)?.[1]||"0.2.1";
+const WB_BUILD="20261223-mini-complete2";
 
 const ICONS={
   menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
@@ -761,6 +765,9 @@ export class WetterblickPanel extends HTMLElement{
     super();
     this.attachShadow({mode:"open"});
     this.shadowRoot.innerHTML=`<style>${theme}${cloudForecastTheme}${weatherSceneTheme}${shortForecastTheme}${forecastTabTheme}${forecastIconTheme}${archiveTheme}${astroAlmanacTheme}${skyControlTheme}
+      .brand{display:inline-flex;align-items:baseline;gap:7px;white-space:nowrap;flex:none}
+      .wb-version{font-size:11px;font-weight:550;letter-spacing:0;color:var(--secondary);line-height:1.15}
+      @media(max-width:480px){.brand{flex-direction:column;align-items:flex-start;gap:1px;line-height:1.05}.wb-version{font-size:10px}}
       .maintenance-banner[hidden]{display:none!important}
       .maintenance-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px;padding:13px 15px;border:1px solid #ba925c;border-radius:12px;background:#392f25;color:#ffe0ac}
       .maintenance-banner svg{width:26px;height:26px;flex:none;color:#edba79}
@@ -773,7 +780,7 @@ export class WetterblickPanel extends HTMLElement{
       </style><div class="app">${weatherSceneMarkup}
       <header class="topbar"><div class="shell">
       <button type="button" class="menu" id="menu" aria-label="Home-Assistant-Seitenleiste öffnen">${icon("menu")}</button>
-      <span class="brand-icon">${icon("sky")}</span><span class="brand">Wetterblick</span>
+      <span class="brand-icon">${icon("sky")}</span><span class="brand">Wetterblick<small class="wb-version" title="Build ${WB_BUILD}">v${WB_VERSION}</small></span>
       <div class="header-tail" id="status" data-health="missing"><i class="signal" aria-hidden="true"></i><span id="status-text">Lädt …</span></div>
       <label class="contrast-control"><span>Kontrast</span><select id="contrast" aria-label="Farbkontrast">
       ${contrastProfiles.map(([key,label])=>`<option value="${key}">${label}</option>`).join("")}</select></label>
@@ -1256,10 +1263,10 @@ export class WetterblickPanel extends HTMLElement{
     const button=this.#find("#sky-mini-play");
     const notice=this.#find(".hero-mini-message"), wrapper=this.#find(".hero-sky-play-pos");
     if(!button||!notice||!wrapper)return;
-    const label=state==="playing"?"Zeitraffer stoppen und zum Livebild":state==="loading"?"Laden abbrechen":"Zeitraffer abspielen";
-    button.dataset.miniState=state;
+    const label=state==="playing"?"Zeitraffer stoppen und zum Livebild":(state==="loading"||state==="retrying")?"Laden abbrechen":"Zeitraffer abspielen";
+    button.dataset.miniState=state==="retrying"?"loading":state;
     button.setAttribute("aria-label",label);button.title=label;
-    notice.textContent=state==="error"?"Zeitraffer gerade nicht verfügbar":state==="ready"?"Zum Abspielen nochmal tippen":"";
+    notice.textContent=state==="retrying"?"Mini-Zeitraffer wird aktualisiert …":state==="error"?"Zeitraffer gerade nicht verfügbar":state==="ready"?"Zum Abspielen nochmal tippen":"";
     wrapper.toggleAttribute("data-show-notice",Boolean(notice.textContent));
   }
   mountSky(compact){

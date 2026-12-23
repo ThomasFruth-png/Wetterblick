@@ -1,5 +1,5 @@
 import { CAMERA_IRIS_CSS, createCameraIris } from "./camera-iris-body-start-joined.js?v=20261219-rain-edge1";
-import {MINI_IRIS_CSS, createMiniIrisPlayer, readMiniClock} from "./mini-iris-player-haptic.js?v=haptic-lab1";
+import {MINI_IRIS_CSS, createMiniIrisPlayer, readMiniClock} from "./mini-iris-player-haptic.js?v=20261223-mini-complete2";
 // Read-only Allsky media for the authenticated Wetterblick HA panel.
 const mounted = new WeakMap();
 const skyHaptic=(target,detail)=>target.dispatchEvent(new CustomEvent("haptic",{bubbles:true,composed:true,detail}));
@@ -952,7 +952,7 @@ async function signedClip(client, clip) {
   return safeLocalUrl(signed?.path, client.view, (path) => path === clip.path);
 }
 
-async function downloadVideoPart(view, fetchPart, signal, start, file) {
+async function downloadVideoPart(view, fetchPart, signal, start, file, mini=false) {
   const end = file ? Math.min(file.total - 1, start + VIDEO_CHUNK_BYTES - 1) : VIDEO_CHUNK_BYTES - 1;
   for (let attempt = 0; attempt < 3; attempt++) {
     if (signal.aborted) throw new Error("cancel");
@@ -965,6 +965,7 @@ async function downloadVideoPart(view, fetchPart, signal, start, file) {
       const headers = {Range: "bytes=" + start + "-" + end};
       if (file?.validator) headers["If-Range"] = file.validator;
       const response = await fetchPart({cache: "no-store", redirect: "error", signal: part.signal, headers});
+      if (mini && (response.status === 401 || response.status === 403)) throw new Error("denied");
       if (response.status >= 500) throw new Error("retry");
       if (response.status === 416 && file) throw new Error("changed");
       const type = response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
@@ -1006,7 +1007,7 @@ async function downloadVideoPart(view, fetchPart, signal, start, file) {
       if (!size || (expected && size !== expected) || part.signal.aborted) throw new Error("retry");
       return {parts, type, validator, size, total: total || size};
     } catch (error) {
-      if (signal.aborted || attempt === 2 || ["failure", "limit", "changed"].includes(error?.message)) throw error;
+      if (signal.aborted || attempt === 2 || ["failure", "limit", "changed", "denied"].includes(error?.message)) throw error;
     } finally {
       view.clearTimeout(timer);
       signal.removeEventListener("abort", abort);
@@ -1215,7 +1216,70 @@ function clearClipDateFit(client){
   }
 }
 
+// Mini is regenerated while the player can be downloading it. Always
+// restart from byte zero after a temporary failure; never join generations.
+function miniRetryDelay(view,signal,ms){
+  return new Promise((resolve,reject)=>{
+    if(signal.aborted){reject(new Error("cancelled"));return;}
+    const done=()=>{signal.removeEventListener("abort",cancel);resolve();};
+    const cancel=()=>{view.clearTimeout(timer);signal.removeEventListener("abort",cancel);reject(new Error("cancelled"));};
+    const timer=view.setTimeout(done,ms);
+    signal.addEventListener("abort",cancel,{once:true});
+  });
+}
+// ffmpeg may publish the header and partial mdat before writing moov.
+// A successful HTTP transfer alone is not proof of a playable Mini MP4.
+async function completeMiniMp4(blob){
+  if(blob.type!=="video/mp4")return true;
+  if(blob.size<16)return false;
+  const bytes=new DataView(await blob.arrayBuffer());
+  let offset=0,moov=false,mdat=false;
+  while(offset+8<=bytes.byteLength){
+    const type=String.fromCharCode(...new Uint8Array(bytes.buffer,offset+4,4));
+    let size=bytes.getUint32(offset),header=8;
+    if(size===1){
+      if(offset+16>bytes.byteLength)return false;
+      const hi=bytes.getUint32(offset+8),lo=bytes.getUint32(offset+12);
+      size=hi*4294967296+lo;header=16;
+    }else if(size===0)size=bytes.byteLength-offset;
+    if(!Number.isSafeInteger(size)||size<header||offset+size>bytes.byteLength)return false;
+    if(type==="moov"&&size>header)moov=true;
+    if(type==="mdat"&&size>header)mdat=true;
+    offset+=size;
+  }
+  return offset===bytes.byteLength&&moov&&mdat;
+}
 async function fetchLensClip(client,clip,signal){
+  if(clip?.key!=="mini")return fetchLensClipOnce(client,clip,signal);
+  const deadline=Date.now()+45000;
+  let attempt=0;
+  while(!signal.aborted&&Date.now()<deadline){
+    const remaining=deadline-Date.now();
+    const controller=new AbortController();
+    const cancel=()=>controller.abort();
+    signal.addEventListener("abort",cancel,{once:true});
+    const timer=client.view.setTimeout(cancel,Math.min(24000,remaining));
+    try{
+      const result=await fetchLensClipOnce(client,clip,controller.signal);
+      if(controller.signal.aborted)throw new Error("retry");
+      if(!await completeMiniMp4(result))throw new Error("incomplete-mp4");
+      if(controller.signal.aborted||signal.aborted)throw new Error("cancelled");
+      return result;
+    }catch(error){
+      if(signal.aborted||Date.now()>=deadline||["limit","denied"].includes(error?.message))throw error;
+      // Preserve the loading animation and show a useful status, not an error.
+      client.host.dispatchEvent(new CustomEvent("wb-mini-state",{detail:"retrying",bubbles:true,composed:true}));
+      console.debug("Wetterblick: Mini wartet auf fertige MP4",++attempt);
+    }finally{
+      client.view.clearTimeout(timer);
+      signal.removeEventListener("abort",cancel);
+      controller.abort();
+    }
+    await miniRetryDelay(client.view,signal,Math.min(1500,Math.max(0,deadline-Date.now())));
+  }
+  throw new Error(signal.aborted?"cancelled":"timeout");
+}
+async function fetchLensClipOnce(client,clip,signal){
   if(!clip||signal.aborted)throw new Error("Clip unavailable");
   const compactLimit=clip.key==="mini"?24*1024*1024:MAX_FULL_VIDEO;
   let fetchPart;
@@ -1229,12 +1293,13 @@ async function fetchLensClip(client,clip,signal){
   let file=null, size=0;
   while(!file||size<file.total){
     let section;
-    try{section=await downloadVideoPart(client.view,fetchPart,signal,size,file);}
+    try{section=await downloadVideoPart(client.view,fetchPart,signal,size,file,clip.key==="mini");}
     catch(error){
       if(!signal.aborted&&clip.key!=="mini"&&error?.message==="limit")return signedClip(client,clip);
       throw error;
     }
-    if(signal.aborted||section.total>compactLimit)throw new Error("Clip unavailable");
+    if(signal.aborted)throw new Error("cancelled");
+    if(section.total>compactLimit)throw new Error("limit");
     if(!file)showClipDateDuringLoading(client,clip.key,section,signal);
     if(!file)file={type:section.type,validator:section.validator,total:section.total};
     if(section.size<section.total&&!file.validator)throw new Error("Unversioned multipart clip");

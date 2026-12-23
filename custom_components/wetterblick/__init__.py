@@ -58,7 +58,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: WeatherEntry) -> bool:
         webcomponent_name=PANEL_COMPONENT,
         sidebar_title="Wetterblick",
         sidebar_icon="mdi:weather-partly-cloudy",
-        module_url=f"{ASSETS}/panel.js?v=20261223-maintenance1",
+        module_url=f"{ASSETS}/panel.js?v=20261223-mini-complete2",
         require_admin=False,
         embed_iframe=False,
     )
